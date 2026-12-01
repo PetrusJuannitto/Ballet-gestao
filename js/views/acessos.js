@@ -1,7 +1,7 @@
 /**
  * Acessos da equipe (só ADMIN; aberta pelo botão no Início).
  * Lista quem entra no sistema, cria acesso de equipe, troca senha e remove.
- * Tudo passa pela função "acessos" no Supabase (App.db.acessos), porque
+ * Tudo passa pela função "acesso" no Supabase (App.db.acessos), porque
  * criar login exige a chave secreta, que nunca fica no site.
  */
 App.views.acessos = {

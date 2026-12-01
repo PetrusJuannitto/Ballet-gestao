@@ -38,7 +38,7 @@ ballet-gestao/
     ├── schema.sql          # Tabelas, segurança (RLS) e tempo real (instalação nova)
     ├── 02-despesas.sql     # Atualização: tabela de despesas (para quem já tinha o banco)
     ├── 03-acessos.sql      # Atualização: perfis admin × equipe e regras por perfil
-    └── functions/acessos/  # Função no servidor que cria/remove logins (usa a chave secreta lá, nunca no site)
+    └── functions/acesso/   # Função no servidor que cria/remove logins (usa a chave secreta lá, nunca no site)
 ```
 As telas não sabem nada do banco: só usam `App.db.all/get/insert/update/remove`. Para trocar de banco, muda-se apenas o `storage.js`.
 
@@ -51,7 +51,7 @@ As telas não sabem nada do banco: só usam `App.db.all/get/insert/update/remove
    ⚠️ Nunca use a chave `service_role` / `secret` no código.
 6. No **SQL Editor**, rode `supabase/03-acessos.sql` (na primeira vez, os usuários existentes viram **admin**).
 7. Instale a função de acessos: `npx supabase login` e depois
-   `npx supabase functions deploy acessos --project-ref <id-do-projeto>`.
+   `npx supabase functions deploy acesso --project-ref <id-do-projeto>`.
    Depois disso, novos acessos de equipe são criados pelo próprio app (Início → 👥 Acessos da equipe).
 
 ## Como rodar

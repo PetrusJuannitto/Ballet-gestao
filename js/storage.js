@@ -145,9 +145,9 @@ App.db = (() => {
       return nomeUsuario;
     },
 
-    /** Gerenciar acessos (só admin): chama a função "acessos" no servidor. */
+    /** Gerenciar acessos (só admin): chama a função "acesso" no servidor. */
     async acessos(acao, dados = {}) {
-      const { data, error } = await client.functions.invoke('acessos', { body: { acao, ...dados } });
+      const { data, error } = await client.functions.invoke('acesso', { body: { acao, ...dados } });
       if (error) {
         // A função devolve { erro } com a explicação; tenta mostrar essa mensagem
         let msg = 'Não foi possível falar com o servidor.';

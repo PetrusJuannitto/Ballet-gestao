@@ -1,5 +1,5 @@
 /**
- * Função "acessos" (Supabase Edge Function).
+ * Função "acesso" (Supabase Edge Function).
  * Só o ADMIN usa: listar, criar e remover acessos da equipe, e trocar senha.
  *
  * Roda no servidor do Supabase, onde a chave secreta (service_role) fica

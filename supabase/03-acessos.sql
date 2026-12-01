@@ -40,7 +40,7 @@ revoke all on function public.eh_admin() from public, anon;
 grant execute on function public.eh_admin() to authenticated;
 
 -- Perfis: cada um lê o seu; admin lê todos. Ninguém altera pela API
--- (criar/remover acesso é feito pela função "acessos", no servidor).
+-- (criar/remover acesso é feito pela função "acesso", no servidor).
 revoke all on public.perfis from anon;
 revoke insert, update, delete on public.perfis from authenticated;
 grant select on public.perfis to authenticated;
