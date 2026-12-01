@@ -44,6 +44,9 @@ grant execute on function public.eh_admin() to authenticated;
 revoke all on public.perfis from anon;
 revoke insert, update, delete on public.perfis from authenticated;
 grant select on public.perfis to authenticated;
+-- A função "acesso" usa o papel service_role: precisa ler e gravar perfis
+-- (em projetos novos o Supabase não dá essa permissão automaticamente).
+grant select, insert, update, delete on public.perfis to service_role;
 alter table public.perfis enable row level security;
 drop policy if exists "perfis_leitura" on public.perfis;
 create policy "perfis_leitura" on public.perfis for select to authenticated
