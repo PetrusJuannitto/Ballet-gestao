@@ -17,8 +17,21 @@ revoke all on public.despesas from anon;
 grant select, insert, update, delete on public.despesas to authenticated;
 alter table public.despesas enable row level security;
 drop policy if exists "equipe_logada" on public.despesas;
-create policy "equipe_logada" on public.despesas
-  for all to authenticated using (true) with check (true);
+
+-- Se o 03-acessos.sql já foi rodado (existe eh_admin), despesas são SÓ do admin.
+-- Nunca recriar a regra aberta "equipe_logada" nesse caso: ela liberaria
+-- as despesas para a equipe.
+do $$
+begin
+  if to_regprocedure('public.eh_admin()') is not null then
+    drop policy if exists "admin_tudo" on public.despesas;
+    create policy "admin_tudo" on public.despesas for all to authenticated
+      using (public.eh_admin()) with check (public.eh_admin());
+  else
+    create policy "equipe_logada" on public.despesas
+      for all to authenticated using (true) with check (true);
+  end if;
+end $$;
 
 -- Tempo real
 do $$

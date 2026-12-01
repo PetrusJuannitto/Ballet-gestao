@@ -69,8 +69,12 @@ begin
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "equipe_logada" on public.%I', t);
-    execute format(
-      'create policy "equipe_logada" on public.%I for all to authenticated using (true) with check (true)', t);
+    -- Se o 03-acessos.sql já foi rodado (existe eh_admin), as regras por perfil
+    -- dele valem e NÃO se recria a regra aberta (ela liberaria tudo para a equipe).
+    if to_regprocedure('public.eh_admin()') is null then
+      execute format(
+        'create policy "equipe_logada" on public.%I for all to authenticated using (true) with check (true)', t);
+    end if;
   end loop;
 end $$;
 
