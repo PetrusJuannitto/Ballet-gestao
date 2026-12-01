@@ -24,6 +24,7 @@ App.views.acessos = {
         <ul class="acessos__regras">
           <li>✅ Cadastrar e editar alunas</li>
           <li>✅ Registrar pagamentos e lançar cobranças de evento</li>
+          <li>✅ Cobrar mensalidades em aberto pelo WhatsApp (sem ver totais)</li>
           <li>✅ Fazer a chamada das turmas</li>
           <li>🚫 Ver totais e resumos, mensalidades, despesas, contratos e configurações</li>
           <li>🚫 Criar ou editar turmas e excluir alunas ou cobranças</li>

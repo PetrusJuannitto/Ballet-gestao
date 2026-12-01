@@ -164,7 +164,8 @@ App.views.inicio = {
         <p>O que você quer fazer agora?</p>
         <div class="atalhos">
           <button class="btn btn--primary" data-atalho="aluna">🩰 Cadastrar aluna</button>
-          <a class="btn btn--primary" href="#/pagamentos">💳 Registrar pagamento</a>
+          <a class="btn btn--primary" href="#/pagamentos" data-atalho="pagar">💳 Registrar pagamento</a>
+          <a class="btn btn--primary" href="#/pagamentos" data-atalho="cobrar">📣 Cobrar mensalidades</a>
           <button class="btn btn--primary" data-atalho="evento">🎭 Cobrança de evento</button>
           <a class="btn btn--primary" href="#/turmas">✔ Fazer chamada</a>
         </div>
@@ -187,6 +188,13 @@ App.views.inicio = {
 
     el.querySelector('[data-atalho="aluna"]').addEventListener('click', () => App.views.alunas.abrirFormulario());
     el.querySelector('[data-atalho="evento"]').addEventListener('click', () => App.views.mensalidades.abrirAvulsa());
+    // Os dois atalhos de Pagamentos abrem já na aba certa
+    el.querySelector('[data-atalho="pagar"]').addEventListener('click', () => {
+      Object.assign(App.views.pagamentos, { aba: 'buscar', alunaId: '' });
+    });
+    el.querySelector('[data-atalho="cobrar"]').addEventListener('click', () => {
+      Object.assign(App.views.pagamentos, { aba: 'cobrar', alunaId: '' });
+    });
     this.bindChamada(el);
   },
 };

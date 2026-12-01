@@ -185,6 +185,14 @@ App.db = (() => {
       COLLECTIONS.forEach((t, i) => { cache[t] = results[i].data.map(fromRow); });
       const escola = results[COLLECTIONS.length].data.find(r => r.id === 'escola');
       cache.config = { ...DEFAULT_CONFIG, ...(escola?.dados || {}) };
+
+      // Equipe: só os dados de contato (nome, telefone, Pix…) para a mensagem de cobrança.
+      // Sem o SQL 04 rodado, fica com os dados padrão (a mensagem sai sem o Pix).
+      if (!admin) {
+        const { data: contato, error } = await client.rpc('config_publica');
+        if (error) console.warn('Função "config_publica" indisponível:', error);
+        else cache.config = { ...DEFAULT_CONFIG, ...(contato || {}) };
+      }
     },
 
     /** Escuta mudanças feitas em outros aparelhos. */

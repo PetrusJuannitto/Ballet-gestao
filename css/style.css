@@ -865,3 +865,6 @@ input:focus, select:focus, textarea:focus {
 /* Tela de acessos */
 .acessos__regras { display: grid; gap: 4px; margin: 8px 0 0; padding-left: 20px; }
 .acessos__erro { color: var(--perigo); font-weight: 500; }
+
+/* Pagamentos (equipe): abas Buscar aluna × Cobrar */
+.abas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
