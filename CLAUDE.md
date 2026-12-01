@@ -51,6 +51,13 @@ SQL scripts must be idempotent (`if not exists`, `drop policy if exists`) becaus
 - Money is stored as a number. Use `utils.money` to format it and `utils.toNumber` to parse pt-BR input.
 - Ids come from `utils.uid()`.
 
+## Roles (admin × equipe)
+
+- Table `perfis (user_id, nome, email, papel)` with `papel` set to `admin` or `equipe`. `public.eh_admin()` is used by RLS. A user without a row is treated as `equipe`. See `supabase/03-acessos.sql`.
+- RLS: admin can do everything. Equipe can read `turmas`; can select, insert and update `alunas`, `pagamentos` and `presencas` (no delete); and has no access to `despesas`, `contratos` or `config`. Any new table must get the same deliberate treatment.
+- Front end: `App.db.isAdmin()` is the only switch. `loadAll()` skips admin-only tables for equipe. `app.js` has a route allowlist (`ROTAS_EQUIPE`). Sidebar items use `data-so-admin` and `data-so-equipe`. Hiding something in the UI is not security: the RLS rule must exist too.
+- Creating logins needs the service_role key, so it lives only in the Edge Function `supabase/functions/acessos` (which checks that the caller is admin). Call it through `App.db.acessos(acao, dados)`.
+
 ## Privacy
 
 The app stores personal data about minors (LGPD). Access always requires login, public sign-up is disabled in Supabase, and RLS blocks `anon`. Do not weaken RLS or add unauthenticated access paths.

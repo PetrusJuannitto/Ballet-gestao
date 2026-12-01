@@ -12,20 +12,21 @@ App.views.turmas = {
     const ids = new Set(turmas.map(t => t.id));
     [...this.selecionados].forEach(id => { if (!ids.has(id)) this.selecionados.delete(id); });
     const qtdSel = this.selecionados.size;
+    const admin = db.isAdmin(); // equipe: só vê as turmas e faz a chamada
 
     el.innerHTML = `
-      <div class="toolbar">
+      ${admin ? `<div class="toolbar">
         <button class="btn btn--primary btn--block" data-action="nova">+ Nova turma</button>
-      </div>
+      </div>` : ''}
       ${turmas.length ? `
-      <div class="select-bar ${qtdSel ? 'is-active' : ''}">
+      ${admin ? `<div class="select-bar ${qtdSel ? 'is-active' : ''}">
         <label class="check"><input type="checkbox" data-todos ${qtdSel === turmas.length ? 'checked' : ''}>
           <span>${qtdSel ? `<strong>${qtdSel}</strong> selecionada(s)` : 'Selecionar todas'}</span></label>
         ${qtdSel ? `
           <div class="select-bar__actions">
             <button class="btn btn--small btn--danger" data-lote="excluir">🗑 Excluir</button>
           </div>` : ''}
-      </div>
+      </div>` : ''}
       <ul class="list list--cards list--acoes-abaixo list--linhas list--turmas">${turmas.map(t => {
         const qtd = db.all('alunas').filter(a => a.turmaId === t.id && a.ativa !== false).length;
         const dias = utils.DIAS_SEMANA.every(d => (t.dias || []).includes(d.id))
@@ -35,24 +36,26 @@ App.views.turmas = {
         const marcada = this.selecionados.has(t.id);
         return `
         <li class="list__item ${marcada ? 'is-selected' : ''}">
-          <input type="checkbox" class="list__check" data-sel="${t.id}" ${marcada ? 'checked' : ''}
-                 aria-label="Selecionar ${esc(t.nome)}">
+          ${admin ? `<input type="checkbox" class="list__check" data-sel="${t.id}" ${marcada ? 'checked' : ''}
+                 aria-label="Selecionar ${esc(t.nome)}">` : ''}
           <dl class="list__main resumo">
             <div><dt>Turma:</dt><dd title="${esc(t.nome)}"><strong>${esc(t.nome)}</strong></dd></div>
             <div><dt>Nível:</dt><dd>${esc(t.nivel || '—')}</dd></div>
             <div><dt>Dias:</dt><dd title="${esc(dias)}">${esc(dias || '—')}</dd></div>
             <div><dt>Horário:</dt><dd>${esc(horario)}</dd></div>
             <div><dt>Alunas:</dt><dd>${qtd}</dd></div>
-            <div><dt>Mensalidade:</dt><dd>${money(t.mensalidade)}</dd></div>
+            ${admin ? `<div><dt>Mensalidade:</dt><dd>${money(t.mensalidade)}</dd></div>` : ''}
           </dl>
           <div class="row-actions">
             <button class="btn btn--small btn--primary" data-action="chamada" data-id="${t.id}">✔ Chamada</button>
-            <button class="icon-btn icon-btn--small" data-action="editar" data-id="${t.id}" aria-label="Editar" title="Editar">✏️</button>
+            ${admin ? `<button class="icon-btn icon-btn--small" data-action="editar" data-id="${t.id}" aria-label="Editar" title="Editar">✏️</button>` : ''}
           </div>
         </li>`;      }).join('')}</ul>`
-        : ui.empty('📅', 'Nenhuma turma cadastrada ainda.<br>Comece criando as turmas: Iniciante, Pré-intermediário, Intermediário e Avançado.')}`;
+        : ui.empty('📅', admin
+          ? 'Nenhuma turma cadastrada ainda.<br>Comece criando as turmas: Iniciante, Pré-intermediário, Intermediário e Avançado.'
+          : 'Nenhuma turma cadastrada ainda.<br>Peça para a administração cadastrar as turmas.')}`;
 
-    el.querySelector('[data-action="nova"]').addEventListener('click', () => this.abrirFormulario());
+    el.querySelector('[data-action="nova"]')?.addEventListener('click', () => this.abrirFormulario());
     el.querySelectorAll('[data-action="editar"]').forEach(b => b.addEventListener('click', () => this.abrirFormulario(b.dataset.id)));
     el.querySelectorAll('[data-action="chamada"]').forEach(b => b.addEventListener('click', () => this.abrirChamada(b.dataset.id)));
 

@@ -1,19 +1,27 @@
 /**
- * Tela inicial: resumo do mês, aulas de hoje, atrasos e aniversariantes.
+ * Tela inicial.
+ * Admin: resumo do mês, aulas de hoje, atrasos, aniversariantes e "Acessos da equipe".
+ * Equipe: só atalhos, aulas de hoje e aniversariantes (sem quantidades nem valores).
  */
 App.views.inicio = {
   title: 'Início',
 
   render(el) {
+    if (!App.db.isAdmin()) { this.renderEquipe(el); return; }
+
     const { db, utils, finance, ui } = App;
     const { esc, money } = utils;
     const mes = utils.monthKey();
 
     const turmas = db.all('turmas');
     const ativas = db.all('alunas').filter(a => a.ativa !== false);
+    const botaoAcessos = `
+      <div class="inicio-topo">
+        <a class="btn btn--ghost btn--small" href="#/acessos">👥 Acessos da equipe</a>
+      </div>`;
 
     if (!turmas.length && !ativas.length) {
-      el.innerHTML = `
+      el.innerHTML = `${botaoAcessos}
         <section class="card card--welcome">
           <h2>Bem-vinda, ${esc(db.config().responsavel.split(' ')[0])}! 🩰</h2>
           <p>Para começar, siga estes passos:</p>
@@ -48,7 +56,7 @@ App.views.inicio = {
     const b = temDespesas ? finance.balanco(mes) : null;
     const d = temDespesas ? finance.resumoDespesas(mes) : null;
 
-    el.innerHTML = `
+    el.innerHTML = `${botaoAcessos}
       <section class="stats stats--4">
         <div class="stat"><strong>${ativas.length}</strong><span>alunas ativas</span></div>
         <div class="stat"><strong>${turmas.length}</strong><span>turmas</span></div>
@@ -98,12 +106,7 @@ App.views.inicio = {
 
         <section class="card card--panel">
           <div class="card__head"><h2>📅 Aulas de hoje</h2></div>
-          ${aulasHoje.length ? `<ul class="list list--compact">${aulasHoje.map(t => `
-            <li class="list__item">
-              <div class="list__main"><strong>${esc(t.nome)}</strong><small>${esc(t.horaInicio || '')}${t.horaFim ? ' às ' + esc(t.horaFim) : ''}</small></div>
-              <a class="btn btn--small" href="#/turmas" data-chamada="${t.id}">Chamada</a>
-            </li>`).join('')}</ul>`
-            : '<p class="muted">Nenhuma turma tem aula hoje.</p>'}
+          ${this.htmlAulasHoje(aulasHoje)}
         </section>
 
         <section class="card card--panel">
@@ -115,10 +118,75 @@ App.views.inicio = {
         </section>
       </div>`;
 
-    // Atalho: abrir a chamada direto da tela inicial
+    this.bindChamada(el);
+  },
+
+  /** Atalho: abrir a chamada direto da tela inicial. */
+  bindChamada(el) {
     el.querySelectorAll('[data-chamada]').forEach(btn => btn.addEventListener('click', event => {
       event.preventDefault();
       App.views.turmas.abrirChamada(btn.dataset.chamada);
     }));
+  },
+
+  /** Lista das aulas de hoje (com botão de chamada). */
+  htmlAulasHoje(aulasHoje) {
+    const { esc } = App.utils;
+    return aulasHoje.length ? `<ul class="list list--compact">${aulasHoje.map(t => `
+      <li class="list__item">
+        <div class="list__main"><strong>${esc(t.nome)}</strong><small>${esc(t.horaInicio || '')}${t.horaFim ? ' às ' + esc(t.horaFim) : ''}</small></div>
+        <a class="btn btn--small" href="#/turmas" data-chamada="${t.id}">Chamada</a>
+      </li>`).join('')}</ul>`
+      : '<p class="muted">Nenhuma turma tem aula hoje.</p>';
+  },
+
+  /**
+   * Início da EQUIPE: nada de quantidades, valores ou totais.
+   * Só o que ela pode fazer: cadastrar aluna, registrar pagamento, cobrança de evento e chamada.
+   */
+  renderEquipe(el) {
+    const { db, utils } = App;
+    const { esc } = utils;
+    const mesAtual = utils.monthKey().slice(5, 7);
+    const hoje = utils.weekdayToday();
+
+    const aulasHoje = db.all('turmas')
+      .filter(t => (t.dias || []).includes(hoje))
+      .sort((a, b) => (a.horaInicio || '').localeCompare(b.horaInicio || ''));
+    const aniversariantes = db.all('alunas')
+      .filter(a => a.ativa !== false && a.nascimento && a.nascimento.slice(5, 7) === mesAtual)
+      .sort((a, b) => a.nascimento.slice(8).localeCompare(b.nascimento.slice(8)));
+    const nome = (db.nomeUsuario() || '').split(' ')[0];
+
+    el.innerHTML = `
+      <section class="card card--welcome">
+        <h2>Olá${nome ? `, ${esc(nome)}` : ''}! 🩰</h2>
+        <p>O que você quer fazer agora?</p>
+        <div class="atalhos">
+          <button class="btn btn--primary" data-atalho="aluna">🩰 Cadastrar aluna</button>
+          <a class="btn btn--primary" href="#/pagamentos">💳 Registrar pagamento</a>
+          <button class="btn btn--primary" data-atalho="evento">🎭 Cobrança de evento</button>
+          <a class="btn btn--primary" href="#/turmas">✔ Fazer chamada</a>
+        </div>
+      </section>
+
+      <div class="panels">
+        <section class="card card--panel">
+          <div class="card__head"><h2>📅 Aulas de hoje</h2></div>
+          ${this.htmlAulasHoje(aulasHoje)}
+        </section>
+
+        <section class="card card--panel">
+          <div class="card__head"><h2>🎂 Aniversariantes do mês</h2></div>
+          ${aniversariantes.length ? `<ul class="list list--compact">${aniversariantes.map(a => `
+            <li class="list__item"><div class="list__main"><strong>${esc(a.nome)}</strong>
+              <small>dia ${a.nascimento.slice(8)}</small></div></li>`).join('')}
+          </ul>` : '<p class="muted">Nenhum aniversário este mês.</p>'}
+        </section>
+      </div>`;
+
+    el.querySelector('[data-atalho="aluna"]').addEventListener('click', () => App.views.alunas.abrirFormulario());
+    el.querySelector('[data-atalho="evento"]').addEventListener('click', () => App.views.mensalidades.abrirAvulsa());
+    this.bindChamada(el);
   },
 };

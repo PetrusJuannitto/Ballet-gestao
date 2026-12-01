@@ -41,7 +41,9 @@ App.views.alunas = {
         </div>
         <label class="check"><input type="checkbox" data-inativas ${f.mostrarInativas ? 'checked' : ''}><span>Mostrar inativas</span></label>
       </div>
-      ${!turmas.length ? `<p class="notice">💡 Dica: cadastre as <a href="#/turmas">turmas</a> antes, para escolher a turma de cada aluna.</p>` : ''}
+      ${!turmas.length ? (db.isAdmin()
+        ? `<p class="notice">💡 Dica: cadastre as <a href="#/turmas">turmas</a> antes, para escolher a turma de cada aluna.</p>`
+        : `<p class="notice">💡 Ainda não há turmas. Peça para a administração cadastrar as turmas.</p>`) : ''}
       ${alunas.length ? `
       <div class="select-bar ${qtdSel ? 'is-active' : ''}">
         <label class="check"><input type="checkbox" data-todos ${todosMarcados ? 'checked' : ''}>
@@ -50,7 +52,7 @@ App.views.alunas = {
           <div class="select-bar__actions">
             ${algumaAtiva ? '<button class="btn btn--small" data-lote="inativar">Inativar</button>' : ''}
             ${algumaInativa ? '<button class="btn btn--small" data-lote="ativar">Reativar</button>' : ''}
-            <button class="btn btn--small btn--danger" data-lote="excluir">🗑 Excluir</button>
+            ${db.isAdmin() ? '<button class="btn btn--small btn--danger" data-lote="excluir">🗑 Excluir</button>' : ''}
           </div>` : ''}
       </div>
       <ul class="list list--cards">${alunas.map(a => {
@@ -199,6 +201,7 @@ App.views.alunas = {
   abrirFicha(id) {
     const { db, utils, ui, finance } = App;
     const { esc, money } = utils;
+    const admin = db.isAdmin(); // equipe: sem valores, histórico, contrato nem exclusão
     const a = db.get('alunas', id);
     const r = a.responsavel || {};
     const turma = db.get('turmas', a.turmaId);
@@ -229,14 +232,14 @@ App.views.alunas = {
 
         <div class="stats stats--small">
           <div class="stat"><strong>${frequencia === null ? '—' : frequencia + '%'}</strong><span>frequência</span></div>
-          <div class="stat"><strong class="${emAberto ? 'text-danger' : 'text-ok'}">${money(emAberto)}</strong><span>em aberto</span></div>
+          ${admin ? `<div class="stat"><strong class="${emAberto ? 'text-danger' : 'text-ok'}">${money(emAberto)}</strong><span>em aberto</span></div>` : ''}
         </div>
 
         <h3 class="sheet__subtitle">👩 Responsável</h3>
         ${linha('Nome', r.nome)}${linha('WhatsApp', r.telefone)}${linha('CPF', r.cpf)}${linha('E-mail', r.email)}${linha('Endereço', a.endereco)}
 
         <h3 class="sheet__subtitle">💰 Matrícula</h3>
-        ${linha('Mensalidade', money(finance.valorMensalidade(a)))}
+        ${admin ? linha('Mensalidade', money(finance.valorMensalidade(a))) : ''}
         ${linha('Vencimento', `todo dia ${a.diaVencimento}`)}
         ${linha('Matrícula', utils.dateBR(a.dataMatricula))}
         ${linha('Uso de imagem', a.autorizaImagem ? 'Autorizado' : 'Não autorizado')}
@@ -246,9 +249,10 @@ App.views.alunas = {
         <div class="actions actions--wrap">
           ${wpp ? `<a class="btn btn--whatsapp" href="${wpp}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
           <button class="btn btn--ghost" data-acao="editar">Editar</button>
-          <button class="btn btn--ghost" data-acao="contrato">📄 Contrato</button>
+          ${admin ? '<button class="btn btn--ghost" data-acao="contrato">📄 Contrato</button>' : ''}
         </div>
 
+        ${admin ? `
         <h3 class="sheet__subtitle">Histórico de pagamentos</h3>
         ${pagamentos.length ? `<ul class="list list--compact">${pagamentos.slice(0, 12).map(p => `
           <li class="list__item">
@@ -257,11 +261,11 @@ App.views.alunas = {
             <div class="right"><strong>${money(p.valor)}</strong>${ui.badge(finance.status(p))}</div>
           </li>`).join('')}</ul>` : '<p class="muted">Nenhum pagamento lançado.</p>'}
 
-        <button class="btn btn--danger btn--block" data-acao="excluir">Excluir aluna</button>`,
+        <button class="btn btn--danger btn--block" data-acao="excluir">Excluir aluna</button>` : ''}`,
       onReady: root => {
         root.querySelector('[data-acao="editar"]').addEventListener('click', () => this.abrirFormulario(id));
-        root.querySelector('[data-acao="contrato"]').addEventListener('click', () => App.views.contratos.abrirFormulario(id));
-        root.querySelector('[data-acao="excluir"]').addEventListener('click', () => {
+        root.querySelector('[data-acao="contrato"]')?.addEventListener('click', () => App.views.contratos.abrirFormulario(id));
+        root.querySelector('[data-acao="excluir"]')?.addEventListener('click', () => {
           if (!confirm(`Excluir ${a.nome} e todo o histórico dela (pagamentos e contratos)?\n\nDica: para quem saiu da escola, use "Editar" e desmarque "Aluna ativa". Assim o histórico fica guardado.`)) return;
           this.excluirAluna(id);
           this.selecionados.delete(id);

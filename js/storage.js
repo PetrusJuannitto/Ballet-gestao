@@ -19,6 +19,11 @@
  *   despesas    { id, descricao, categoria, valor, competencia(AAAA-MM), vencimento,
  *                 pagoEm, forma, fornecedor, observacoes, fixaId }
  *   config      { ...dados da escola, despesasFixas[{ id, descricao, categoria, valor, dia, ativa }] }
+ *
+ * Perfis de acesso (tabela "perfis", ver supabase/03-acessos.sql):
+ *   admin  → tudo.
+ *   equipe → alunas, chamada, baixa de cobranças e cobranças de evento.
+ *            Despesas, contratos e config nem são carregados (o banco também bloqueia).
  */
 App.db = (() => {
   const COLLECTIONS = ['turmas', 'alunas', 'pagamentos', 'presencas', 'contratos', 'despesas'];
@@ -26,6 +31,12 @@ App.db = (() => {
   // o app abre mesmo assim (e a tela avisa que falta rodar o SQL).
   const OPTIONAL = ['despesas'];
   const missing = new Set();
+  // Tabelas que a equipe não acessa (o banco bloqueia; o app nem pede)
+  const SO_ADMIN = ['despesas', 'contratos'];
+
+  // Perfil do usuário logado: 'admin' | 'equipe'
+  let papel = 'admin';
+  let nomeUsuario = '';
 
   const DEFAULT_CONFIG = {
     nome: 'Ballet Gabriella Bomfim',
@@ -108,12 +119,58 @@ App.db = (() => {
       return data.user?.email || '';
     },
 
+    /**
+     * Descobre o perfil do usuário logado.
+     * Sem a tabela "perfis" (SQL 03 ainda não rodado) todos continuam admin, como antes.
+     * Com a tabela, quem não tem perfil é equipe (o mais seguro).
+     */
+    async loadPerfil() {
+      const { data: u } = await client.auth.getUser();
+      const { data, error } = await client.from('perfis')
+        .select('papel, nome').eq('user_id', u.user?.id).maybeSingle();
+      if (error) {
+        console.warn('Tabela "perfis" indisponível: todos são admin.', error);
+        papel = 'admin';
+      } else {
+        papel = data?.papel === 'admin' ? 'admin' : 'equipe';
+      }
+      nomeUsuario = data?.nome || u.user?.user_metadata?.nome || '';
+    },
+
+    isAdmin() {
+      return papel === 'admin';
+    },
+
+    nomeUsuario() {
+      return nomeUsuario;
+    },
+
+    /** Gerenciar acessos (só admin): chama a função "acessos" no servidor. */
+    async acessos(acao, dados = {}) {
+      const { data, error } = await client.functions.invoke('acessos', { body: { acao, ...dados } });
+      if (error) {
+        // A função devolve { erro } com a explicação; tenta mostrar essa mensagem
+        let msg = 'Não foi possível falar com o servidor.';
+        try { msg = (await error.context.json()).erro || msg; } catch { /* sem corpo */ }
+        throw new Error(msg);
+      }
+      return data;
+    },
+
     // ---------- Carga inicial e tempo real ----------
     async loadAll() {
-      const tables = [...COLLECTIONS, 'config'];
-      const results = await Promise.all(tables.map(t => client.from(t).select('id, dados')));
-
+      await this.loadPerfil();
       missing.clear();
+      const admin = papel === 'admin';
+      if (!admin) SO_ADMIN.forEach(t => missing.add(t));
+
+      // Equipe: não pede ao banco o que não pode ver (fica vazio no cache)
+      const tables = [...COLLECTIONS, 'config'];
+      const results = await Promise.all(tables.map(t =>
+        admin || !(SO_ADMIN.includes(t) || t === 'config')
+          ? client.from(t).select('id, dados')
+          : Promise.resolve({ data: [], error: null })));
+
       results.forEach((r, i) => {
         if (r.error && OPTIONAL.includes(tables[i])) {
           console.warn(`Tabela "${tables[i]}" indisponível:`, r.error);
@@ -134,7 +191,7 @@ App.db = (() => {
     subscribe(callback) {
       onRemoteChange = callback;
       const channel = client.channel('alteracoes');
-      [...COLLECTIONS, 'config'].filter(t => !missing.has(t)).forEach(table => {
+      [...COLLECTIONS, ...(papel === 'admin' ? ['config'] : [])].filter(t => !missing.has(t)).forEach(table => {
         channel.on('postgres_changes', { event: '*', schema: 'public', table }, payload => {
           applyRemote(table, payload);
           onRemoteChange();

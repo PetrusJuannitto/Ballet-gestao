@@ -33,13 +33,14 @@
       <a href="#/inicio" data-route="inicio"><span>🏠</span>Início</a>
       <a href="#/alunas" data-route="alunas"><span>🩰</span>Alunas</a>
       <a href="#/turmas" data-route="turmas"><span>📅</span>Turmas</a>
-      <a href="#/mensalidades" data-route="mensalidades"><span>💰</span>Mensalidades</a>
-      <a href="#/despesas" data-route="despesas"><span>💸</span>Despesas</a>
-      <a href="#/contratos" data-route="contratos"><span>📄</span>Contratos</a>
+      <a href="#/pagamentos" data-route="pagamentos" data-so-equipe><span>💳</span>Pagamentos</a>
+      <a href="#/mensalidades" data-route="mensalidades" data-so-admin><span>💰</span>Mensalidades</a>
+      <a href="#/despesas" data-route="despesas" data-so-admin><span>💸</span>Despesas</a>
+      <a href="#/contratos" data-route="contratos" data-so-admin><span>📄</span>Contratos</a>
     </nav>
 
     <div class="sidebar__footer">
-      <a href="#/config" data-route="config" class="sidebar__config"><span>⚙️</span>Configurações</a>
+      <a href="#/config" data-route="config" class="sidebar__config" data-so-admin><span>⚙️</span>Configurações</a>
       <button type="button" class="sidebar__logout" data-action="logout" aria-label="Sair da conta" title="Sair">
         <span aria-hidden="true">⏻</span>
       </button>
@@ -73,6 +74,8 @@
   <script src="js/views/despesas.js"></script>
   <script src="js/views/contratos.js"></script>
   <script src="js/views/config.js"></script>
+  <script src="js/views/pagamentos.js"></script>
+  <script src="js/views/acessos.js"></script>
   <script src="js/views/login.js"></script>
   <script src="js/app.js"></script>
 </body>

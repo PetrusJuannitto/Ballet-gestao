@@ -304,9 +304,13 @@ App.views.mensalidades = {
     });
   },
 
-  /** Cobrança fora da mensalidade (festival, figurino, espetáculo…). */
-  abrirAvulsa() {
+  /**
+   * Cobrança fora da mensalidade (festival, figurino, espetáculo…).
+   * alunaPadrao: já deixa a aluna escolhida (usado na tela Pagamentos).
+   */
+  abrirAvulsa(alunaPadrao = '') {
     const { db, utils, ui } = App;
+    if (!this.mes) this.mes = utils.monthKey(); // aberto de outra tela (Início/Pagamentos)
     const alunas = db.all('alunas').filter(a => a.ativa !== false)
       .sort((a, b) => a.nome.localeCompare(b.nome))
       .map(a => ({ value: a.id, label: a.nome }));
@@ -320,7 +324,7 @@ App.views.mensalidades = {
           <select name="alunaId" required>
             <option value="">Selecione…</option>
             <option value="__todas">Todas as alunas ativas</option>
-            ${alunas.map(a => `<option value="${a.value}">${utils.esc(a.label)}</option>`).join('')}
+            ${alunas.map(a => `<option value="${a.value}" ${a.value === alunaPadrao ? 'selected' : ''}>${utils.esc(a.label)}</option>`).join('')}
           </select>
         </label>
         ${ui.field({ label: 'Descrição', name: 'descricao', required: true, placeholder: 'Ex.: Figurino do festival, ingresso do espetáculo' })}

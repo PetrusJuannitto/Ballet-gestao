@@ -7,12 +7,21 @@
   const modal = document.getElementById('modal');
   let pendingRefresh = false;
 
+  // Telas por perfil. Admin: todas, menos "pagamentos" (ele usa Mensalidades).
+  const ROTAS_EQUIPE = ['inicio', 'alunas', 'turmas', 'pagamentos'];
+  const SO_EQUIPE = ['pagamentos'];
+
+  function permitida(route) {
+    return App.db.isAdmin() ? !SO_EQUIPE.includes(route) : ROTAS_EQUIPE.includes(route);
+  }
+
   function render() {
     if (document.body.classList.contains('is-logged-out')) return;
 
     // "#/alunas" → "alunas"
-    const route = location.hash.replace(/^#\/?/, '').split('/')[0] || 'inicio';
-    const current = App.views[route] || App.views.inicio;
+    let route = location.hash.replace(/^#\/?/, '').split('/')[0] || 'inicio';
+    if (!App.views[route] || !permitida(route)) route = 'inicio';
+    const current = App.views[route];
 
     title.textContent = current.title;
     document.title = `${current.title} | Gestão Ballet`;
@@ -83,6 +92,8 @@
         '<button class="btn btn--primary" onclick="location.reload()">Tentar de novo</button>');
       return;
     }
+    // Menu: esconde o que o perfil não usa (o banco também bloqueia)
+    document.body.classList.toggle('is-equipe', !App.db.isAdmin());
     App.db.subscribe(onRemoteChange);
     App.finance.gerarMes(App.utils.monthKey());            // garante as mensalidades do mês
     App.finance.gerarDespesasFixas(App.utils.monthKey());  // e as despesas fixas do mês

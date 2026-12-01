@@ -10,6 +10,7 @@ Sistema web (mobile first) para a gestão da escola de ballet: **alunas, turmas,
 - **Despesas:** controle de tudo que sai, por categoria (aluguel, contas, figurinos, professoras…), com **despesas fixas** lançadas sozinhas todo mês e o **resultado do mês** (entrou − saiu).
 - **Contratos:** contrato de matrícula preenchido automaticamente, para imprimir ou salvar em PDF.
 - **Login** com e-mail e senha, e **tempo real**: o que um usuário altera aparece na hora para o outro.
+- **Acessos da equipe** (botão no Início, só para admin): cria logins limitados que cadastram/editam alunas, fazem chamada, dão baixa em cobranças e lançam cobranças de evento, sem ver totais, mensalidades, despesas, contratos ou configurações. O bloqueio vale também no banco (RLS).
 
 ## Tecnologias
 - HTML, CSS e JavaScript puro (sem framework)
@@ -30,10 +31,14 @@ ballet-gestao/
 │   └── views/              # Uma tela por arquivo
 │       ├── inicio.js  alunas.js  turmas.js
 │       ├── mensalidades.js  despesas.js  contratos.js
+│       ├── pagamentos.js   # Tela da equipe: baixa e cobrança de evento
+│       ├── acessos.js      # Admin: criar/remover acessos da equipe
 │       └── config.js  login.js
 └── supabase/
     ├── schema.sql          # Tabelas, segurança (RLS) e tempo real (instalação nova)
-    └── 02-despesas.sql     # Atualização: tabela de despesas (para quem já tinha o banco)
+    ├── 02-despesas.sql     # Atualização: tabela de despesas (para quem já tinha o banco)
+    ├── 03-acessos.sql      # Atualização: perfis admin × equipe e regras por perfil
+    └── functions/acessos/  # Função no servidor que cria/remove logins (usa a chave secreta lá, nunca no site)
 ```
 As telas não sabem nada do banco: só usam `App.db.all/get/insert/update/remove`. Para trocar de banco, muda-se apenas o `storage.js`.
 
@@ -44,6 +49,10 @@ As telas não sabem nada do banco: só usam `App.db.all/get/insert/update/remove
 4. Em **Authentication → Users → Add user**, crie um usuário para cada pessoa (marque **Auto Confirm User**).
 5. Em **Project Settings → API**, copie a **Project URL** e a chave **anon / publishable** para o `js/config.js`.
    ⚠️ Nunca use a chave `service_role` / `secret` no código.
+6. No **SQL Editor**, rode `supabase/03-acessos.sql` (na primeira vez, os usuários existentes viram **admin**).
+7. Instale a função de acessos: `npx supabase login` e depois
+   `npx supabase functions deploy acessos --project-ref <id-do-projeto>`.
+   Depois disso, novos acessos de equipe são criados pelo próprio app (Início → 👥 Acessos da equipe).
 
 ## Como rodar
 - Localmente: abra a pasta no VS Code e use a extensão **Live Server**.
