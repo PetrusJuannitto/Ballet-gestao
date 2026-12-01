@@ -91,6 +91,21 @@ App.utils = (() => {
 
     onlyDigits: value => String(value || '').replace(/\D/g, ''),
 
+    /** Usuário de login válido: letras minúsculas sem acento, números, ponto, hífen e _. */
+    USUARIO_VALIDO: /^[a-z0-9._-]+$/,
+
+    /** "maria" → "maria@dominio"; e-mail completo fica como está. */
+    loginParaEmail(texto) {
+      const v = String(texto || '').trim().toLowerCase();
+      return !v || v.includes('@') ? v : `${v}@${App.config.DOMINIO_LOGIN}`;
+    },
+
+    /** "maria@dominio" → "maria"; outros e-mails ficam completos. */
+    emailParaLogin(email) {
+      const sufixo = `@${App.config.DOMINIO_LOGIN}`;
+      return email && email.endsWith(sufixo) ? email.slice(0, -sufixo.length) : (email || '');
+    },
+
     /** Escapa texto digitado pelo usuário antes de colocar no HTML. */
     esc(value) {
       return String(value ?? '').replace(/[&<>"']/g, c => (

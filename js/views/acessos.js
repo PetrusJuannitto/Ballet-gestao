@@ -35,7 +35,7 @@ App.views.acessos = {
         : this.lista.length ? `<ul class="list list--cards">${this.lista.map(a => `
           <li class="list__item">
             <div class="avatar">${esc((a.nome || a.email || '?').charAt(0).toUpperCase())}</div>
-            <div class="list__main"><strong>${esc(a.nome || a.email)}</strong><small>${esc(a.email)}</small></div>
+            <div class="list__main"><strong>${esc(a.nome || a.email)}</strong><small>Entra com: <strong>${esc(utils.emailParaLogin(a.email))}</strong></small></div>
             ${ui.badge(a.papel, a.papel === 'admin' ? 'Admin' : 'Equipe')}
             ${a.papel === 'equipe' ? `
             <div class="row-actions">
@@ -97,12 +97,35 @@ App.views.acessos = {
       submitLabel: 'Criar acesso',
       body: `
         ${ui.field({ label: 'Nome', name: 'nome', required: true, placeholder: 'Ex.: Maria (recepção)' })}
-        ${ui.field({ label: 'E-mail', name: 'email', type: 'email', required: true, attrs: 'autocomplete="off"' })}
+        ${ui.field({ label: 'Usuário (para entrar no sistema)', name: 'usuario', required: true, placeholder: 'Ex.: maria',
+          attrs: 'autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" pattern="[a-z0-9._\\-]+"',
+          hint: 'Só letras minúsculas sem acento, números, ponto ou hífen. Sem espaço e sem @.' })}
         ${ui.field({ label: 'Senha', name: 'senha', type: 'text', required: true, attrs: 'minlength="6" autocomplete="new-password"', hint: 'Mínimo de 6 caracteres. Passe para a pessoa junto com o link do sistema.' })}
         <p class="acessos__erro" data-erro hidden></p>`,
-      onSubmit: (values, _fd, form) => this.enviar(form, 'Criando…',
-        () => App.db.acessos('criar', { nome: values.nome.trim(), email: values.email.trim(), senha: values.senha }),
-        'Acesso criado ✅'),
+      onReady: form => {
+        // Sugere o usuário a partir do primeiro nome (sem acento, minúsculo)
+        const nome = form.elements.nome;
+        const usuario = form.elements.usuario;
+        let editado = false;
+        usuario.addEventListener('input', () => { editado = true; });
+        nome.addEventListener('input', () => {
+          if (editado) return;
+          usuario.value = (nome.value.trim().split(/\s+/)[0] || '')
+            .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9._-]/g, '');
+        });
+      },
+      onSubmit: (values, _fd, form) => {
+        const usuario = values.usuario.trim().toLowerCase();
+        if (!App.utils.USUARIO_VALIDO.test(usuario)) {
+          const aviso = form.querySelector('[data-erro]');
+          aviso.textContent = '⚠️ Usuário inválido: use só letras minúsculas sem acento, números, ponto ou hífen.';
+          aviso.hidden = false;
+          return false;
+        }
+        return this.enviar(form, 'Criando…',
+          () => App.db.acessos('criar', { nome: values.nome.trim(), email: App.utils.loginParaEmail(usuario), senha: values.senha }),
+          `Acesso criado ✅ Usuário: ${usuario}`);
+      },
     });
   },
 
@@ -110,7 +133,7 @@ App.views.acessos = {
     const { ui } = App;
     const a = this.lista.find(x => x.user_id === userId);
     ui.openForm({
-      title: `Nova senha – ${a?.nome || a?.email || ''}`,
+      title: `Nova senha – ${a?.nome || App.utils.emailParaLogin(a?.email)}`,
       submitLabel: 'Trocar senha',
       body: `
         ${ui.field({ label: 'Nova senha', name: 'senha', type: 'text', required: true, attrs: 'minlength="6" autocomplete="new-password"', hint: 'Mínimo de 6 caracteres.' })}
