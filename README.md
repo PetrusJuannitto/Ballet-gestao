@@ -1,69 +1,74 @@
-# Gestão — Ballet Gabriella Bomfim
+# Ballet School Management System
 
-Sistema web (mobile first) para a gestão da escola de ballet: **alunas, turmas, chamada, mensalidades, despesas e contratos**, com dados online e atualização em tempo real entre aparelhos.
+A mobile-first web app that runs the day-to-day of a real ballet school in Brumado, Brazil (**Ballet Gabriella Bomfim**): students, classes, attendance, monthly fees, expenses and contracts. Data lives online and syncs in real time between devices.
 
-## Funcionalidades
-- **Início:** resumo financeiro do mês, pagamentos atrasados, aulas do dia e aniversariantes.
-- **Alunas:** cadastro completo (responsável, saúde, autorização de imagem), busca, filtro por turma, ficha com frequência e histórico.
-- **Turmas:** dias, horários e valor; **lista de chamada** por data.
-- **Mensalidades:** geração automática a cada mês, baixa de pagamento (Pix, dinheiro…), cobranças avulsas (figurino, festival), **lembrete pronto pelo WhatsApp**.
-- **Despesas:** controle de tudo que sai, por categoria (aluguel, contas, figurinos, professoras…), com **despesas fixas** lançadas sozinhas todo mês e o **resultado do mês** (entrou − saiu).
-- **Contratos:** contrato de matrícula preenchido automaticamente, para imprimir ou salvar em PDF.
-- **Login** com e-mail e senha, e **tempo real**: o que um usuário altera aparece na hora para o outro.
-- **Acessos da equipe** (botão no Início, só para admin): cria logins limitados que cadastram/editam alunas, fazem chamada, dão baixa em cobranças, cobram as em aberto pelo WhatsApp e lançam cobranças de evento, sem ver totais, mensalidades, despesas, contratos ou configurações. O bloqueio vale também no banco (RLS).
+> UI language: Brazilian Portuguese (built for a Brazilian client).
 
-## Tecnologias
-- HTML, CSS e JavaScript puro (sem framework)
-- [Supabase](https://supabase.com): banco Postgres, autenticação, Row Level Security e Realtime
+## The problem
+The school managed everything with paper attendance lists, notebooks and WhatsApp messages. It had no clear view of who had paid, how much came in and went out each month, or which students had missed classes. Writing enrollment contracts by hand took time.
 
-## Arquitetura
+## The solution
+A single app, used on the phone, for the owner and her staff:
+
+| Area | What it does |
+|---|---|
+| **Dashboard** | Month's financial summary, overdue payments, today's classes and birthdays |
+| **Students** | Full profile (guardian, health notes, image-use consent), search, filter by class, attendance and payment history |
+| **Classes** | Days, times and fee per class; **attendance list** by date |
+| **Monthly fees** | Fees generated automatically every month, payment recording (Pix, cash…), one-off charges (costumes, recitals), **ready-made WhatsApp payment reminder** |
+| **Expenses** | Every outgoing cost by category, **recurring expenses** posted automatically, and the **month's result** (income − expenses) |
+| **Contracts** | Enrollment contract auto-filled from the student's data, ready to print or save as PDF |
+| **Staff access** | The admin creates limited staff logins that can register students, take attendance and record payments, **without** seeing totals, expenses, contracts or settings |
+
+## Technical highlights
+- **Vanilla JavaScript, no framework.** Small, fast and easy to host anywhere (GitHub Pages).
+- **Supabase**: PostgreSQL database, authentication and **Realtime**. A change made on one phone shows up on the other instantly.
+- **Role-based security at database level.** Admin vs. staff permissions are enforced with PostgreSQL **Row Level Security (RLS)**, not only hidden in the UI.
+- **Server-side function** (Supabase Edge Function) to create and remove staff logins. The secret key never reaches the browser.
+- **Data layer isolated from the screens.** Views only call `App.db.all/get/insert/update/remove`, so switching databases means changing one file (`storage.js`).
+- **Privacy by design.** The app stores personal data of minors (Brazil's LGPD), so public sign-up is disabled and RLS blocks any request without a login.
+
+## Architecture
 ```
 ballet-gestao/
-├── index.html              # Estrutura (barra superior, menu lateral, conteúdo)
-├── css/style.css           # Estilos, organizados por seção
+├── index.html              # App shell (top bar, side menu, content area)
+├── css/style.css           # Styles, organised by section
 ├── js/
-│   ├── config.js           # URL e chave pública do Supabase
-│   ├── utils.js            # Datas, dinheiro, textos
-│   ├── storage.js          # Camada de dados (Supabase + cache + tempo real)
-│   ├── finance.js          # Regras de negócio das mensalidades
-│   ├── ui.js               # Componentes: janela, campos, avisos
-│   ├── app.js              # Login, carga inicial e navegação (#/tela)
-│   └── views/              # Uma tela por arquivo
+│   ├── config.js           # Supabase URL and public (anon) key
+│   ├── utils.js            # Dates, money, text helpers
+│   ├── storage.js          # Data layer (Supabase + cache + realtime)
+│   ├── finance.js          # Business rules for monthly fees
+│   ├── ui.js               # Components: modal, form fields, toasts
+│   ├── app.js              # Login, initial load and routing (#/screen)
+│   └── views/              # One screen per file
 │       ├── inicio.js  alunas.js  turmas.js
 │       ├── mensalidades.js  despesas.js  contratos.js
-│       ├── pagamentos.js   # Tela da equipe: baixa e cobrança de evento
-│       ├── acessos.js      # Admin: criar/remover acessos da equipe
+│       ├── pagamentos.js   # Staff screen: record payments and event charges
+│       ├── acessos.js      # Admin: create/remove staff logins
 │       └── config.js  login.js
 └── supabase/
-    ├── schema.sql          # Tabelas, segurança (RLS) e tempo real (instalação nova)
-    ├── 02-despesas.sql     # Atualização: tabela de despesas (para quem já tinha o banco)
-    ├── 03-acessos.sql      # Atualização: perfis admin × equipe e regras por perfil
-    ├── 04-config-publica.sql # Atualização: nome/telefone/Pix da escola para a equipe (mensagem de cobrança)
-    └── functions/acesso/   # Função no servidor que cria/remove logins (usa a chave secreta lá, nunca no site)
+    ├── schema.sql            # Tables, RLS and realtime (fresh install)
+    ├── 02-despesas.sql       # Migration: expenses table
+    ├── 03-acessos.sql        # Migration: admin × staff roles and per-role rules
+    ├── 04-config-publica.sql # Migration: school name/phone/Pix visible to staff
+    └── functions/acesso/     # Edge Function that creates/removes logins (uses the secret key server-side)
 ```
-As telas não sabem nada do banco: só usam `App.db.all/get/insert/update/remove`. Para trocar de banco, muda-se apenas o `storage.js`.
 
-## Como configurar (uma vez)
-1. Crie uma conta e um projeto em [supabase.com](https://supabase.com) (região **South America (São Paulo)**).
-2. Em **SQL Editor**, cole o conteúdo de `supabase/schema.sql` e clique em **Run**.
-3. Em **Authentication → Sign In / Providers**, desative **Allow new users to sign up**.
-4. Em **Authentication → Users → Add user**, crie um usuário para cada pessoa (marque **Auto Confirm User**).
-5. Em **Project Settings → API**, copie a **Project URL** e a chave **anon / publishable** para o `js/config.js`.
-   ⚠️ Nunca use a chave `service_role` / `secret` no código.
-6. No **SQL Editor**, rode `supabase/03-acessos.sql` e depois `supabase/04-config-publica.sql` (na primeira vez, os usuários existentes viram **admin**).
-7. Instale a função de acessos: `npx supabase login` e depois
-   `npx supabase functions deploy acesso --project-ref <id-do-projeto>`.
-   Depois disso, novos acessos de equipe são criados pelo próprio app (Início → 👥 Acessos da equipe).
+## Setup (one time)
+1. Create a project at [supabase.com](https://supabase.com).
+2. In **SQL Editor**, run `supabase/schema.sql`.
+3. In **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**.
+4. In **Authentication → Users → Add user**, create one user per person (tick **Auto Confirm User**).
+5. In **Project Settings → API**, copy the **Project URL** and the **anon / publishable** key into `js/config.js`.
+   ⚠️ Never put the `service_role` / `secret` key in the front-end code.
+6. In **SQL Editor**, run `supabase/03-acessos.sql` and then `supabase/04-config-publica.sql` (existing users become **admin** the first time).
+7. Deploy the access function: `npx supabase login`, then
+   `npx supabase functions deploy acesso --project-ref <project-id>`.
+   After that, staff logins are created from inside the app (Dashboard → 👥 Staff access).
 
-## Como rodar
-- Localmente: abra a pasta no VS Code e use a extensão **Live Server**.
-- Online: publique com o **GitHub Pages** e acesse pelo celular (dá para "Adicionar à tela inicial").
-
-## Privacidade
-O sistema guarda dados pessoais de menores (LGPD). Por isso:
-- O acesso exige login, e o cadastro público fica desativado.
-- As regras de segurança (RLS) bloqueiam qualquer acesso sem login.
-- Compartilhe a senha só com quem trabalha na escola.
+## Running
+- **Locally:** open the folder in VS Code and use the **Live Server** extension.
+- **Online:** publish with **GitHub Pages** and open it on the phone ("Add to Home Screen" works like an app).
 
 ---
-Desenvolvido por [Petrus Juannitto](https://github.com/PetrusJuannitto).
+Built by [Petrus Juannitto](https://github.com/PetrusJuannitto): ex-fleet & logistics professional turned web developer.
